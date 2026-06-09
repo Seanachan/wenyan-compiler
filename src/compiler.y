@@ -36,14 +36,21 @@
     ExpOp exp_op;
 }
 /* Token — quick start 最小集合，實作各規則時依需要自行補充 */
-%token COMMENT
+%token COMMENT END
 %token HERE_ARE HERE_IS_A SAID NAME_IT
-%token PRINT TO_CALL
-%token RETURN
+%token PRINT TO_CALL CALL INDEX PUSH LENGTH THOSE TAKE
+%token RETURN WHIL_TRUE FOR TIMES BREAK WHILE_TRUE 
+
+%token IS_THUS TOPIC SET PAST
+%token EXP_LOGIC_OP EXP_MATH_OP EXP_MATH_MOD_OP
+
+%token IF ITS ELSE_IF ELSE
+
+%token TO_PERFORM_FUNC REQUIRE_ARGS FUNC_BEGIN FUNC_END_FOR FUNC_END 
 
 %token <n_var> NUMBER_LIT
 %token <b_var> BOOL_LIT
-%token <var_type> VAR_TYPE
+%token <var_type> VAR_TYPE VAR_TYPE_FUNC
 %token <s_var> STR_LIT IDENT
 
 /* %left 範例 — ValueStmt 實作時視衝突補充 */

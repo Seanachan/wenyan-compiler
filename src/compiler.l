@@ -170,10 +170,10 @@ EXCLUDE_QUO [\x20-\x7E]|{B2}|{B3_1}|{B3_2_EXCLUDE_QUO}|{B3_3}|{B3_4}|{B4_1}|{B4_
 "中有陽乎" {yylval.exp_op = OP_OR;lexerLog("EXP_LOGIC_OP %s","||"); return EXP_LOGIC_OP;}
 "中無陰乎" {yylval.exp_op = OP_AN;lexerLog("EXP_LOGIC_OP %s","&&"); return EXP_LOGIC_OP;}
 
-"加" {yylval.exp_op = OP_ADD; lexerLog("EXP_MATH_OP %s","+"); return EXP_MATH;}
-"乘" {yylval.exp_op = OP_MUL; lexerLog("EXP_MATH_OP %s","*"); return EXP_MATH;}
-"減" {yylval.exp_op = OP_SUB; lexerLog("EXP_MATH_OP %s","-"); return EXP_MATH;}
-"除" {yylval.exp_op = OP_DIV; lexerLog("EXP_MATH_OP %s","/"); return EXP_MATH;}
+"加" {yylval.exp_op = OP_ADD; lexerLog("EXP_MATH_OP %s","+"); return EXP_MATH_OP;}
+"乘" {yylval.exp_op = OP_MUL; lexerLog("EXP_MATH_OP %s","*"); return EXP_MATH_OP;}
+"減" {yylval.exp_op = OP_SUB; lexerLog("EXP_MATH_OP %s","-"); return EXP_MATH_OP;}
+"除" {yylval.exp_op = OP_DIV; lexerLog("EXP_MATH_OP %s","/"); return EXP_MATH_OP;}
 "所餘幾何" {yylval.exp_op = OP_MOD; lexerLog("EXP_MATH_OP %s","%"); return EXP_MATH_MOD_OP;}
 
 "以" {lexerLog("%s","->");}
@@ -194,15 +194,16 @@ EXCLUDE_QUO [\x20-\x7E]|{B2}|{B3_1}|{B3_2_EXCLUDE_QUO}|{B3_3}|{B3_4}|{B4_1}|{B4_
 "為是" {lexerLog("FOR"); return FOR;}
 "遍" {lexerLog("TIMES"); return TIMES;}
 "乃止" {lexerLog("BREAK"); return BREAK;}
-"乃得" {lexerLog("RETURN"); return RETURN;}
+"乃得""矣"? {lexerLog("RETURN"); return RETURN;}
 
 "欲行是術" {lexerLog("TO_PERFORM_FUNC"); return TO_PERFORM_FUNC;}
 "必先得" {lexerLog("REQUIRE_ARGS "); return REQUIRE_ARGS;}
-"乃行是術曰" {lexerLog("FUNC_BEGIN "); return FUNC_BEGIN;}
-"乃是術曰" {lexerLog("FUNC_BEGIN "); return FUNC_BEGIN;}
-"是謂" {lexerLog("FUNC_END_FOR "); return FUNC_END_FOR;}
-"之術也" {lexerLog("FUNC_END "); return FUNC_END;}
-"施" {lexerLog("CALL "); return CALL;}
+"乃行是術曰" {lexerLog("FUNC_BEGIN"); return FUNC_BEGIN;}
+"乃是術曰" {lexerLog("FUNC_BEGIN"); return FUNC_BEGIN;}
+"是謂" {lexerLog("FUNC_END_FOR"); return FUNC_END_FOR;}
+"之術也" {lexerLog("FUNC_END"); return FUNC_END;}
+"施" {lexerLog("CALL"); return CALL;}
+"以施" {lexerLog("TO_CALL"); return TO_CALL;}
 
 "之" {lexerLog("INDEX"); return INDEX;}
 "充" {lexerLog("PUSH"); return PUSH;}
@@ -215,30 +216,17 @@ EXCLUDE_QUO [\x20-\x7E]|{B2}|{B3_1}|{B3_2_EXCLUDE_QUO}|{B3_3}|{B3_4}|{B4_1}|{B4_
 {end} {lexerLog("END ",yytext); return END;}
 
 "「「"        { BEGIN(STR_CON); yymore_utf8(); }
-<STR_CON>"」」"    { BEGIN(INITIAL); lexerLog("STR_LIT \"%s\"", trimStringToken(6)); }
+<STR_CON>"」」"    { BEGIN(INITIAL); char** trimmed; trimStringToken(6, trimmed); lexerLog("IDENT '%s'", trimmed); }
 <STR_CON>"」"    { yymore_utf8(); }
 <STR_CON>\r?\n    { yymore_utf8(); }
 <STR_CON>{EXCLUDE_QUO}+    { yymore_utf8(); }
 
 "「"        { BEGIN(IDENT_CON); yymore_utf8(); }
-<IDENT_CON>"」"    { BEGIN(INITIAL); lexerLog("IDENT '%s'", trimStringToken(3)); }
+<IDENT_CON>"」"    { BEGIN(INITIAL); char** trimmed; trimStringToken(3, trimmed); lexerLog("IDENT '%s'", trimmed); }
 <IDENT_CON>\r?\n    { yymore_utf8(); }
 <IDENT_CON>{EXCLUDE_QUO}+    { yymore_utf8(); }
 
-{digit}+ {
-    /* use chinese_number.h to parse the number */
-    ScientificNotation sci;
-    if(!chineseToArabic(yytext, &sci)){
-        if (sci.exp == 0){
-            int num = sciToInt32(&sci);
-            lexerLog("NUMBER_LIT %d", num);
-        }else{
-            char *s = sciToStr(&sci);
-            lexerLog("NUMBER_LIT %s", s);
-            free(s);
-        }
-    }
-}
+{digit}+ {chineseToArabic(yytext, &yylval.n_var); lexerLog("NUMBER_LIT"); return NUMBER_LIT;}
 
  /* TODO: 請在此補齊所有 token 規則
   *
