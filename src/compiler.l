@@ -102,6 +102,8 @@
 
 /* Define regular expression label */
 digit ("負"|"·"|"又"|"有"|"零"|"〇"|"一"|"二"|"三"|"四"|"五"|"六"|"七"|"八"|"九"|"兩"|"十"|"百"|"千"|"萬"|"億"|"兆"|"京"|"垓"|"秭"|"穰"|"溝"|"澗"|"正"|"載"|"極"|"分"|"釐"|"毫"|"絲"|"忽"|"微"|"纖"|"沙"|"塵"|"埃"|"渺"|"漠"|"壹"|"貳"|"參"|"肆"|"伍"|"陸"|"柒"|"捌"|"玖"|"拾"|"佰"|"仟")
+comment ("注曰"|"疏曰"|"批曰")
+end ("矣"|"也"|"云云")
 
 UTF8_BOM "\357\273\277"
 
@@ -143,6 +145,100 @@ EXCLUDE_QUO [\x20-\x7E]|{B2}|{B3_1}|{B3_2_EXCLUDE_QUO}|{B3_3}|{B3_4}|{B4_1}|{B4_
 
 /* Rules section */
 %%
+"今有" {lexerLog("HERE_ARE\n"); return HERE_ARE;}
+"吾有" {lexerLog("HERE_ARE\n"); return HERE_ARE;}
+"名之曰" {lexerLog("NAME_IT\n"); return NAME_IT;}
+"曰" {lexerLog("SAID\n");return SAID;}
+"有" {lexerLog("HERE_IS_A\n"); return HERE_IS_A;}
+
+"數" {yylval.var_type = OBJECT_TYPE_NUM; lexerLog("VAR_TYPE"); return VAR_TYPE;}
+"長" {yylval.var_type = OBJECT_TYPE_I64; lexerLog("VAR_TYPE"); return VAR_TYPE;}
+"言" {yylval.var_type = OBJECT_TYPE_STR; lexerLog("VAR_TYPE"); return VAR_TYPE;}
+"爻" {yylval.var_type = OBJECT_TYPE_I64; lexerLog("VAR_TYPE"); return VAR_TYPE;}
+"元" {yylval.var_type = OBJECT_TYPE_AUTO; lexerLog("VAR_TYPE"); return VAR_TYPE;}
+"列" {yylval.var_type = OBJECT_TYPE_ARRAY; lexerLog("VAR_TYPE"); return VAR_TYPE;}
+"術" {yylval.var_type = OBJECT_TYPE_FUNC; lexerLog("VAR_TYPE_FUNC");return VAR_TYPE_FUNC;}
+
+"陽" {yylval.b_var = true; lexerLog("BOOL_LIT %s", "true"); return BOOL_LIT;}
+"陰" {yylval.b_var = false; lexerLog("BOOL_LIT %s", "false"); return BOOL_LIT;}
+
+"是矣" {lexerLog("IS_THUS "); return IS_THUS;}
+"者" {lexerLog("TOPIC"); return TOPIC;}
+"今" {lexerLog("SET"); return SET;}
+"昔之" {lexerLog("PAST"); return PAST;}
+
+"中有陽乎" {yylval.exp_op = OP_OR;lexerLog("EXP_LOGIC_OP %s","||"); return EXP_LOGIC_OP;}
+"中無陰乎" {yylval.exp_op = OP_AN;lexerLog("EXP_LOGIC_OP %s","&&"); return EXP_LOGIC_OP;}
+
+"加" {yylval.exp_op = OP_ADD; lexerLog("EXP_MATH_OP %s","+"); return EXP_MATH;}
+"乘" {yylval.exp_op = OP_MUL; lexerLog("EXP_MATH_OP %s","*"); return EXP_MATH;}
+"減" {yylval.exp_op = OP_SUB; lexerLog("EXP_MATH_OP %s","-"); return EXP_MATH;}
+"除" {yylval.exp_op = OP_DIV; lexerLog("EXP_MATH_OP %s","/"); return EXP_MATH;}
+"所餘幾何" {yylval.exp_op = OP_MOD; lexerLog("EXP_MATH_OP %s","%"); return EXP_MATH_MOD_OP;}
+
+"以" {lexerLog("%s","->");}
+"於" {lexerLog("%s","<-");}
+
+"其" {lexerLog("ITS"); return ITS;}
+"若" {lexerLog("IF"); return IF;}
+"或若" {lexerLog("ELSE_IF"); return ELSE_IF;}
+"若非" {lexerLog("ELSE"); return ELSE;}
+
+"不大於" {yylval.exp_op = OP_LE; lexerLog("EXP_LOGIC_OP %s","<="); return EXP_LOGIC_OP;}
+"不小於" {yylval.exp_op = OP_GE; lexerLog("EXP_LOGIC_OP %s",">="); return EXP_LOGIC_OP;}
+"大於" {yylval.exp_op = OP_GT; lexerLog("EXP_LOGIC_OP %s",">"); return EXP_LOGIC_OP;}
+"小於" {yylval.exp_op = OP_LT; lexerLog("EXP_LOGIC_OP %s","<"); return EXP_LOGIC_OP;}
+"等於" {yylval.exp_op = OP_EQ; lexerLog("EXP_LOGIC_OP %s","=="); return EXP_LOGIC_OP;}
+
+"恆為是" {lexerLog("WHILE_TRUE"); return WHILE_TRUE;}
+"為是" {lexerLog("FOR"); return FOR;}
+"遍" {lexerLog("TIMES"); return TIMES;}
+"乃止" {lexerLog("BREAK"); return BREAK;}
+"乃得" {lexerLog("RETURN"); return RETURN;}
+
+"欲行是術" {lexerLog("TO_PERFORM_FUNC"); return TO_PERFORM_FUNC;}
+"必先得" {lexerLog("REQUIRE_ARGS "); return REQUIRE_ARGS;}
+"乃行是術曰" {lexerLog("FUNC_BEGIN "); return FUNC_BEGIN;}
+"乃是術曰" {lexerLog("FUNC_BEGIN "); return FUNC_BEGIN;}
+"是謂" {lexerLog("FUNC_END_FOR "); return FUNC_END_FOR;}
+"之術也" {lexerLog("FUNC_END "); return FUNC_END;}
+"施" {lexerLog("CALL "); return CALL;}
+
+"之" {lexerLog("INDEX"); return INDEX;}
+"充" {lexerLog("PUSH"); return PUSH;}
+"之長" {lexerLog("LENGTH"); return LENGTH;}
+"書之" {lexerLog("PRINT"); return PRINT;}
+"夫" {lexerLog("THOSE"); return THOSE;}
+"取" {lexerLog("TAKE"); return TAKE;}
+
+{comment} {lexerLog("COMMENT "); return COMMENT;}
+{end} {lexerLog("END ",yytext); return END;}
+
+"「「"        { BEGIN(STR_CON); yymore_utf8(); }
+<STR_CON>"」」"    { BEGIN(INITIAL); lexerLog("STR_LIT \"%s\"", trimStringToken(6)); }
+<STR_CON>"」"    { yymore_utf8(); }
+<STR_CON>\r?\n    { yymore_utf8(); }
+<STR_CON>{EXCLUDE_QUO}+    { yymore_utf8(); }
+
+"「"        { BEGIN(IDENT_CON); yymore_utf8(); }
+<IDENT_CON>"」"    { BEGIN(INITIAL); lexerLog("IDENT '%s'", trimStringToken(3)); }
+<IDENT_CON>\r?\n    { yymore_utf8(); }
+<IDENT_CON>{EXCLUDE_QUO}+    { yymore_utf8(); }
+
+{digit}+ {
+    /* use chinese_number.h to parse the number */
+    ScientificNotation sci;
+    if(!chineseToArabic(yytext, &sci)){
+        if (sci.exp == 0){
+            int num = sciToInt32(&sci);
+            lexerLog("NUMBER_LIT %d", num);
+        }else{
+            char *s = sciToStr(&sci);
+            lexerLog("NUMBER_LIT %s", s);
+            free(s);
+        }
+    }
+}
 
  /* TODO: 請在此補齊所有 token 規則
   *
