@@ -298,7 +298,7 @@ Object scope_findSymbol(char* name) {
             //   回傳一個 capturedIndex = -1 的 SYMBOL Object（參考閉包分支的回傳格式）
             if (searchCtx == ctx) {
                 /* 填空 */
-                return (Object){OBJECT_TYPE_UNDEFINED};
+                return (Object) {OBJECT_TYPE_SYMBOL, .capturedIndex = -1, .value.symbol = symbol};
             }
 
             // Found in an outer function, propagate capture layer by layer.

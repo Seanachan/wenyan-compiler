@@ -216,13 +216,13 @@ EXCLUDE_QUO [\x20-\x7E]|{B2}|{B3_1}|{B3_2_EXCLUDE_QUO}|{B3_3}|{B3_4}|{B4_1}|{B4_
 {end} {lexerLog("END ",yytext); return END;}
 
 "「「"        { BEGIN(STR_CON); yymore_utf8(); }
-<STR_CON>"」」"    { BEGIN(INITIAL); char** trimmed; trimStringToken(6, trimmed); lexerLog("IDENT '%s'", trimmed); }
+<STR_CON>"」」"    { BEGIN(INITIAL);  trimStringToken(6, &yylval.s_var); lexerLog("STR_LIT '%s'", yylval.s_var); return STR_LIT;}
 <STR_CON>"」"    { yymore_utf8(); }
 <STR_CON>\r?\n    { yymore_utf8(); }
 <STR_CON>{EXCLUDE_QUO}+    { yymore_utf8(); }
 
 "「"        { BEGIN(IDENT_CON); yymore_utf8(); }
-<IDENT_CON>"」"    { BEGIN(INITIAL); char** trimmed; trimStringToken(3, trimmed); lexerLog("IDENT '%s'", trimmed); }
+<IDENT_CON>"」"    { BEGIN(INITIAL);  trimStringToken(3, &yylval.s_var); lexerLog("IDENT '%s'", yylval.s_var); return IDENT;}
 <IDENT_CON>\r?\n    { yymore_utf8(); }
 <IDENT_CON>{EXCLUDE_QUO}+    { yymore_utf8(); }
 

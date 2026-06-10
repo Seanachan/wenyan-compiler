@@ -58,6 +58,7 @@
 
 /* Nonterminal with return — 實作子規則時依需要自行補充 */
 %type <val_data> CreateValueDataListStmt
+%type <obj_val> ValueLiteralStmt VariableStmt LitOrVarStmt
 
 /* For Return — 用於已提供的 ReturnStmt，詳見 YACC_CHEATSHEET.md §優先序宣告 */
 %nonassoc LOWER_THAN_EXPR
@@ -97,7 +98,7 @@ BodyStmt
  * 注意：參數型別需透過 $<var_type>0 跨規則傳遞；參數列與參數名稱各自是一層規則
  */
 FunctionStmt
-    :
+    : 
 ;
 
 FunctionArgsStmt
@@ -127,21 +128,38 @@ ConditionStmt
  *       呼叫結果後可接命名、return、print 或省略
  */
 OperationStmt
-    :
-;
+    : CreateValueDataListStmt LitOrVarStmt {object_ValueDataListAdd(&$<val_data>1, &$<obj_val>2, &@2); $<val_data>$ = $<val_data>1;} VariableDefineStmt 
+      /* $1 = val_data；mid-rule action 將 $2 加入容器；VariableDefineStmt 透過 $<val_data>0 取容器 */
+    | CreateValueDataListStmt LitOrVarStmt {object_ValueDataListAdd(&$<val_data>1, &$<obj_val>2, &@2);} PRINT {
+        /* 印出語句：呼叫 code_stdoutPrint */
+        code_stdoutPrint(&$<val_data>1, true);
+    }
+    ;
 
 CreateValueDataListStmt
-    :
+    : HERE_IS_A VAR_TYPE{
+        // Write var_type + number of variable into ValData (which is $$ here) 吾有一數（HERE_IS_A）
+        object_ValueDataListCreate($<var_type>2, NULL, &$$);
+    }
+    | HERE_ARE NUMBER_LIT VAR_TYPE{
+        // 吾有三數
+        object_ValueDataListCreate($<var_type>3, &$<n_var>2, &$$);
+    }
 ;
 
+/* VariableDefineStmt — 命名，不需回傳值
+語法	token 序列	說明
+名之曰「甲」	NAME_IT IDENT	第一個名稱
+曰「乙」	SAID IDENT	後續名稱（多值宣告時重複） */
 VariableDefineStmt
-    :
+    : NAME_IT IDENT {code_createVariable(&$<val_data>0, $<s_var>2);}
+    | SAID IDENT {code_createVariable(&$<val_data>0, $<s_var>2);}
 ;
 
 /* Expressions */
 /* TODO: 運算式（四則/邏輯，鏈式）
  * 函式：code_expression/Mod, code_expressionChain/Mod
- * 注意：鏈式第一項用 code_expression，後續用 code_expressionChain；需更新 ctx->last_result
+ * 注意：鏈式第一項用 code_expression，後續用 code_expressionChain；需更新 ctx -> last_result
  */
 ExpressionChainStmt
     :
@@ -168,16 +186,22 @@ ValueStmt
     :
 ;
 
+/* semantic action: $$ = $2（pass-through） */
 LitOrVarStmt
-    :
+    : SAID ValueLiteralStmt {$$ = $2;}
+    | SAID VariableStmt {$$ = $2;}
 ;
 
+/* 不含 SAID；留在上層規則 */
 ValueLiteralStmt
-    :
+    : NUMBER_LIT { $$ = object_createNumber(&$<n_var>1);}
+    | BOOL_LIT { $$ = object_createBool($<b_var>1);}
+    | STR_LIT { $$ = object_createStr($<s_var>1);}
 ;
 
+/* 「甲」（變數引用）	IDENT	scope_findSymbol($<s_var>1) */
 VariableStmt
-    :
+    : IDENT {$$ = scope_findSymbol($<s_var>1);}
 ;
 
 %%
