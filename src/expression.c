@@ -58,15 +58,26 @@ Object code_expression(const ExpOp eop, const bool opLeft, Object *a, Object *b,
     Object regB = object_loadRegAndPromote(b, targetType, bName, MAX_NAME_LENGTH);
     if (regA.type == OBJECT_TYPE_UNDEFINED || regB.type == OBJECT_TYPE_UNDEFINED)
         goto FAILED;
-    //   4. 根據型別（整數/浮點）選擇對應的 IR opcode（opIRIntNames / opIRFloatNames）
-    const char *opType = ObjectType_isFloat(targetType)
-                             ? opIRFloatNames[eop]
-                             : opIRIntNames[eop];
-    //   5. 輸出 IR 指令；字串加法需呼叫 runtime 函式而非算術指令
+    //   4-5. 輸出 IR 指令；opLeft 決定哪一邊是左運算元（以=a左、於=b左）
     const char *lhs = opLeft ? aName : bName;
     const char *rhs = opLeft ? bName : aName;
-    buffPrintln(&ctx->code, "%%reg%s = %s %s %s, %s",
-                resultReg.name, opType, objectType2llvmType[targetType], lhs, rhs);
+    if (targetType == OBJECT_TYPE_STR && eop == OP_ADD) {
+        // 字串相加 → 呼叫 runtime 拼接，而非算術指令
+        buffPrintln(&ctx->code, "%%reg%s = call ptr @wy_rt_str_concat(ptr %s, ptr %s)",
+                    resultReg.name, lhs, rhs);
+    } else {
+        // 依型別（整數/浮點）選 opcode（opIRIntNames / opIRFloatNames）
+        const char *opType = ObjectType_isFloat(targetType) ? opIRFloatNames[eop] : opIRIntNames[eop];
+        buffPrintln(&ctx->code, "%%reg%s = %s %s %s, %s",
+                    resultReg.name, opType, objectType2llvmType[targetType], lhs, rhs);
+    }
+    // verbose 日誌：exp <左運算元> <符號> <右運算元> -> reg<結果型別>
+    // 運算元以「顯示順序」（左 op 右）印出，符號取自 opDebugNames（+ - * / %）
+    // 結果型別：比較/邏輯運算輸出布林(爻)，算術運算輸出 targetType
+    const ObjectType resultType = ExpOp_isOutputLogic(eop) ? OBJECT_TYPE_BOOL : targetType;
+    compilerLog("exp %s %s %s -> reg<%s>\n",
+                object_print(opLeft ? a : b), opDebugNames[eop], object_print(opLeft ? b : a),
+                objectType2str[resultType]);
     //   6. 清理 Object，回傳 REGISTER Object
     if (a->type == OBJECT_TYPE_SYMBOL)
         object_free(&regA);

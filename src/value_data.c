@@ -48,8 +48,12 @@ bool object_ValueDataListAddDefaults(ValueData *valueData, const YYLTYPE *tokenL
         case OBJECT_TYPE_STR:
             zero = object_createStr(strdup(""));
             break;
+        case OBJECT_TYPE_ARRAY:
+            // 陣列預設值 = 一個新的空陣列（object_createArray 會產 wy_rt_array_new IR）
+            zero = object_createArray();
+            break;
         default:
-            yyerrorlf("...", tokenLoc);
+            yyerrorlf("「%s」未具零值之法\n", tokenLoc, objectType2str[valueData->valueType]);
             return true;
         }
         object_ValueDataListAdd(valueData, &zero, tokenLoc);

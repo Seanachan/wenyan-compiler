@@ -207,16 +207,30 @@ Object object_nameLiteralOrLoadReg(const Object *src, char *buffer, const size_t
         return *src;
     case OBJECT_TYPE_SYMBOL:
     {
-        // TODO: (Week 4) 補全三個特殊 SYMBOL 情況，各自有不同的 buffer 格式與回傳方式
-        //   1. capturedIndex >= 0：閉包上值，讀取方式與一般變數不同
-        //   2. funcArg：函式參數，已在暫存器中，不需額外 load
-        //   3. type == OBJECT_TYPE_FUNC：函式指標，使用全域符號名稱
-        //   各情況的 IR 運算元格式參考 README.md §object_nameLiteralOrLoadReg
+        SymbolData *sym = src->value.symbol;
+        // 1. 閉包上值（capturedIndex >= 0）：以 %upval.<idx> 取用，不需從 alloca load
+        if (src->capturedIndex >= 0)
+        {
+            snprintf(buffer, bufferLen, "%%upval.%d", src->capturedIndex);
+            return (Object){OBJECT_TYPE_REGISTER, .capturedIndex = -1, .value.symbol = symbol_clone(sym)};
+        }
+        // 2. 函式參數：以值傳入，值已在 %var.<idx>，不需 load
+        if (sym->funcArg)
+        {
+            snprintf(buffer, bufferLen, "%%var.%d", sym->index);
+            return (Object){OBJECT_TYPE_REGISTER, .capturedIndex = -1, .value.symbol = symbol_clone(sym)};
+        }
+        // 3. 函式指標：使用全域符號名 @func_<ctxId>_<idx>
+        if (sym->type == OBJECT_TYPE_FUNC && sym->funcInfo)
+        {
+            snprintf(buffer, bufferLen, "@func_%d_%d", sym->funcInfo->contextId, sym->index);
+            return (Object){OBJECT_TYPE_REGISTER, .capturedIndex = -1, .value.symbol = symbol_clone(sym)};
+        }
 
-        // Load symbol value to register（一般變數）
-        const SymbolData symbol = object_createRegisterSymbol(src->value.symbol->type);
+        // 一般區域變數：從 %var.<idx> load 出值到新暫存器
+        const SymbolData symbol = object_createRegisterSymbol(sym->type);
         buffPrintln(&ctx->code, "%%reg%s = load %s, ptr %%var.%d",
-                    symbol.name, llvmTypeName, src->value.symbol->index);
+                    symbol.name, llvmTypeName, sym->index);
         snprintf(buffer, bufferLen, "%%reg%s", symbol.name);
         return (Object){OBJECT_TYPE_REGISTER, .value.symbol = cloneStruct(SymbolData, &symbol)};
     }

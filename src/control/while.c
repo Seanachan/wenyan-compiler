@@ -34,19 +34,14 @@ bool code_whileLoopEnd(Object* obj) {
 }
 
 bool code_break() {
-    // TODO: 跳出最近的迴圈
-    //
-    // 實作前先閱讀以下內容：
-    //   1. scope.c 的 scope_findNearestLoop()：
-    //      回傳什麼？loopScope->id < 0 代表什麼情況？
-    //   2. 上方 code_whileLoopEnd 與 for.c 的 code_forLoopEnd：
-    //      loop exit label 的命名規則是什麼？
-    //   3. compiler_util.h 裡其他 compilerLog 呼叫的格式
-    //
-    // 讀懂後實作（約 4 行）：
-    //   - 取得最近的迴圈 scope
-    //   - 不在迴圈內時報錯並 return true
-    //   - compilerLog 輸出 break 訊息
-    //   - 輸出 br 跳到 exit label
+    // 找最近的迴圈 scope；不在迴圈內則報錯
+    const ScopeData* loop = scope_findNearestLoop();
+    if (!loop) {
+        yyerrorf("「乃止」無所施，蓋不在迴圈之中\n");
+        return true;
+    }
+    // while/for 的離開標籤皆為 loop<id>.exit，無條件跳過去
+    compilerLog("break (loop%d)\n", loop->id);
+    buffPrintln(&ctx->code, "br label %%loop%d.exit", loop->id);
     return false;
 }

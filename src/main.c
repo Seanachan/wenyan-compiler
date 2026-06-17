@@ -213,14 +213,29 @@ Object code_getLength(Object *obj, const YYLTYPE *loc)
         return (Object){.type = OBJECT_TYPE_UNDEFINED};
     }
 
-    // TODO: 取得物件的 LLVM 運算元，輸出長度查詢 IR，回傳 REGISTER Object
-    //   1. 取得 obj 的 IR 運算元字串（參考 object_nameLiteralOrLoadReg）
-    //   2. 分配一個 I64 結果暫存器（參考 object_createRegisterSymbol）
-    //   3. 依型別（STR / ARRAY）呼叫對應的 runtime 函式，輸出 call IR
-    //      可用的 runtime 函式見 LLVM_IR_CHEATSHEET.md §Runtime 函式
-    //   4. 清理 Object，回傳包含結果暫存器的 REGISTER Object
+    // 1. 取得 obj 的 IR 運算元字串
+    char name[MAX_NAME_LENGTH];
+    Object reg = object_nameLiteralOrLoadReg(obj, name, MAX_NAME_LENGTH);
+    if (reg.type == OBJECT_TYPE_UNDEFINED)
+    {
+        object_free(obj);
+        return (Object){.type = OBJECT_TYPE_UNDEFINED};
+    }
+    // 2. 結果暫存器為 I64（長數）
+    const SymbolData resultReg = object_createRegisterSymbol(OBJECT_TYPE_I64);
+    // 3. 依型別呼叫對應 runtime：字串長度 / 陣列長度
+    if (objType == OBJECT_TYPE_STR)
+        buffPrintln(&ctx->code, "%%reg%s = call i64 @wy_rt_str_length(ptr %s)", resultReg.name, name);
+    else
+        buffPrintln(&ctx->code, "%%reg%s = call i64 @wy_rt_array_get_length(ptr %s)", resultReg.name, name);
+    // 4. 包成 REGISTER Object 回傳
+    Object result = (Object){OBJECT_TYPE_REGISTER, .capturedIndex = -1, .value.symbol = cloneStruct(SymbolData, &resultReg)};
+    compilerLog("length %s -> %s\n", object_print(obj), object_print(&result));
+
+    if (obj->type == OBJECT_TYPE_SYMBOL)
+        object_free(&reg);
     object_free(obj);
-    return (Object){.type = OBJECT_TYPE_UNDEFINED};
+    return result;
 }
 
 bool code_arrayPush(const Object *arr, Object *val, const YYLTYPE *loc)
