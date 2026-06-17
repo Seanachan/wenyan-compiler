@@ -133,17 +133,20 @@ bool code_createVariable(ValueData *valueData, char *name)
         //   ...（使用 regName）...
         //   if (src->type == OBJECT_TYPE_SYMBOL) object_free(&regSrc);
         // 改用後可支援：符號引用、布林、字串、陣列、運算式暫存器結果
-        char regName[MAX_NAME_LENGTH];
-        char *numStr = sciToStr(src->value.number);
-        snprintf(regName, MAX_NAME_LENGTH, "%s", numStr);
-        free(numStr);
+        char regName[MAX_NAME_LENGTH];                                              //;store the LLVM operand, e.g. "1", "@str.0", "%reg5"
+        Object regSrc = object_nameLiteralOrLoadReg(src, regName, MAX_NAME_LENGTH); // if the input is symbol
+        if (regSrc.type == OBJECT_TYPE_UNDEFINED)
+            goto FAILED;
 
         // alloca：在 stack 上為 %%var.N 分配一個 <type> 大小的空間（等同宣告區域變數）
         // store： 把初始值 regName 存入 %%var.N 指向的位址
         // 讀取時：%%regN = load <type>, ptr %%var.N（由 object_nameLiteralOrLoadReg 的 SYMBOL 分支負責）
         const char *llvmTypeName = objectType2llvmType[srcValueType];
+
         buffPrintln(&ctx->code, "%%var.%d = alloca %s", symbol->index, llvmTypeName);
         buffPrintln(&ctx->code, "store %s %s, ptr %%var.%d", llvmTypeName, regName, symbol->index);
+        if (regSrc.type == OBJECT_TYPE_SYMBOL)
+            object_free(&regSrc);
     }
 
     free(name);
@@ -157,6 +160,8 @@ FAILED:
 
 bool code_assign(Object *dest, Object *src)
 {
+    // 語意分析：檢查dest是不是變數、型別match？
+    //  IR Generation: store 那一行
     compilerLog("set %s <- %s\n", object_print(dest), object_print(src));
 
     if (dest->type != OBJECT_TYPE_SYMBOL)
@@ -167,9 +172,30 @@ bool code_assign(Object *dest, Object *src)
 
     // TODO: 實作變數賦值 IR 生成
     //   1. 取得 src 的 IR 運算元字串（參考 object_nameLiteralOrLoadReg）
+    char regName[MAX_NAME_LENGTH];
+    const ObjectType destType = object_getValueType(dest);
+    const ObjectType srcType = object_getValueType(src);
+    Object regSrc = object_nameLiteralOrLoadReg(src, regName, MAX_NAME_LENGTH);
+    if (srcType == OBJECT_TYPE_UNDEFINED)
+        goto FAILED;
     //   2. 驗證 src 與 dest 型別相符，不符時回報語意錯誤
+    if (srcType != destType)
+    {
+        yyerrorf("欲以「%s」易「%s」，其類不協\n", objectType2str[src->type], objectType2str[dest->type]);
+        if (src->type == OBJECT_TYPE_SYMBOL)
+            object_free(&regSrc);
+        goto FAILED;
+    }
     //   3. 輸出 store IR，將值寫入 dest 對應的 alloca 位址
+    const char *llvmType = objectType2llvmType[srcType];
+    buffPrintln(&ctx->code, "store %s %s, ptr %%var.%d",
+                llvmType, regName, dest->value.symbol->index);
     //   4. 清理 Object，return false
+    if (src->type == OBJECT_TYPE_SYMBOL)
+        object_free(&regSrc);
+    object_free(dest);
+    object_free(src);
+    return false;
 
 FAILED:
     object_free(dest);

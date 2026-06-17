@@ -154,7 +154,7 @@ EXCLUDE_QUO [\x20-\x7E]|{B2}|{B3_1}|{B3_2_EXCLUDE_QUO}|{B3_3}|{B3_4}|{B4_1}|{B4_
 "數" {yylval.var_type = OBJECT_TYPE_NUM; lexerLog("VAR_TYPE"); return VAR_TYPE;}
 "長" {yylval.var_type = OBJECT_TYPE_I64; lexerLog("VAR_TYPE"); return VAR_TYPE;}
 "言" {yylval.var_type = OBJECT_TYPE_STR; lexerLog("VAR_TYPE"); return VAR_TYPE;}
-"爻" {yylval.var_type = OBJECT_TYPE_I64; lexerLog("VAR_TYPE"); return VAR_TYPE;}
+"爻" {yylval.var_type = OBJECT_TYPE_BOOL; lexerLog("VAR_TYPE"); return VAR_TYPE;}
 "元" {yylval.var_type = OBJECT_TYPE_AUTO; lexerLog("VAR_TYPE"); return VAR_TYPE;}
 "列" {yylval.var_type = OBJECT_TYPE_ARRAY; lexerLog("VAR_TYPE"); return VAR_TYPE;}
 "術" {yylval.var_type = OBJECT_TYPE_FUNC; lexerLog("VAR_TYPE_FUNC");return VAR_TYPE_FUNC;}
@@ -176,8 +176,8 @@ EXCLUDE_QUO [\x20-\x7E]|{B2}|{B3_1}|{B3_2_EXCLUDE_QUO}|{B3_3}|{B3_4}|{B4_1}|{B4_
 "除" {yylval.exp_op = OP_DIV; lexerLog("EXP_MATH_OP %s","/"); return EXP_MATH_OP;}
 "所餘幾何" {yylval.exp_op = OP_MOD; lexerLog("EXP_MATH_OP %s","%"); return EXP_MATH_MOD_OP;}
 
-"以" {lexerLog("%s","->");}
-"於" {lexerLog("%s","<-");}
+"以" {yylval.exp_left = true; lexerLog("%s","->"); return EXP_PREPOSITION;}
+"於" {yylval.exp_left = false; lexerLog("%s","<-"); return EXP_PREPOSITION;}
 
 "其" {lexerLog("ITS"); return ITS;}
 "若" {lexerLog("IF"); return IF;}

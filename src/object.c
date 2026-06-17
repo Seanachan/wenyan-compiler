@@ -14,13 +14,13 @@ const ObjectType numberType2objectType[] = {
     [I64] = OBJECT_TYPE_I64,
     [F64] = OBJECT_TYPE_F64,
 };
-const char* objectType2llvmSuffix[] = {
+const char *objectType2llvmSuffix[] = {
     [OBJECT_TYPE_I32] = "i32",
     [OBJECT_TYPE_I64] = "i64",
     [OBJECT_TYPE_F32] = "f32",
     [OBJECT_TYPE_F64] = "f64",
 };
-const char* objectType2llvmType[] = {
+const char *objectType2llvmType[] = {
     [OBJECT_TYPE_UNDEFINED] = "void",
     [OBJECT_TYPE_I32] = "i32",
     [OBJECT_TYPE_I64] = "i64",
@@ -31,12 +31,12 @@ const char* objectType2llvmType[] = {
     [OBJECT_TYPE_ARRAY] = "ptr",
     [OBJECT_TYPE_FUNC] = "ptr",
 };
-const char* objectType2strFormat[] = {
+const char *objectType2strFormat[] = {
     [OBJECT_TYPE_I32] = "%d",
     [OBJECT_TYPE_I64] = "%lld",
     [OBJECT_TYPE_F64] = "%.16g",
 };
-const char* objectType2str[] = {
+const char *objectType2str[] = {
     [OBJECT_TYPE_I32] = "全數",
     [OBJECT_TYPE_I64] = "長數",
     [OBJECT_TYPE_F64] = "浮數",
@@ -49,7 +49,7 @@ const char* objectType2str[] = {
     [OBJECT_TYPE_UNDEFINED] = "虛",
 };
 
-const char* opDebugNames[] = {
+const char *opDebugNames[] = {
     [OP_GT] = ">",
     [OP_LT] = "<",
     [OP_LE] = "<=",
@@ -65,7 +65,7 @@ const char* opDebugNames[] = {
     [OP_MOD] = "%",
 };
 
-const char* opIRIntNames[] = {
+const char *opIRIntNames[] = {
     [OP_GT] = "icmp sgt",
     [OP_LT] = "icmp slt",
     [OP_LE] = "icmp sle",
@@ -81,7 +81,7 @@ const char* opIRIntNames[] = {
     [OP_MOD] = "srem",
 };
 
-const char* opIRFloatNames[] = {
+const char *opIRFloatNames[] = {
     [OP_GT] = "fcmp ogt",
     [OP_LT] = "fcmp olt",
     [OP_LE] = "fcmp ole",
@@ -91,10 +91,9 @@ const char* opIRFloatNames[] = {
     [OP_ADD] = "fadd",
     [OP_SUB] = "fsub",
     [OP_MUL] = "fmul",
-    [OP_DIV] = "fdiv"
-};
+    [OP_DIV] = "fdiv"};
 
-const char* expOp2str[] = {
+const char *expOp2str[] = {
     [OP_GT] = "大於",
     [OP_LT] = "小於",
     [OP_LE] = "不大於",
@@ -110,40 +109,51 @@ const char* expOp2str[] = {
     [OP_MOD] = "所餘幾何",
 };
 
-
-const char* object_print(const Object* object) {
+const char *object_print(const Object *object)
+{
     // Rollong buffer to support multiple print at same time
     static char bufs[3][MAX_OBJECT_DATA_LENGTH];
     static int idx = 0;
-    char* buffer = bufs[idx = (idx + 1) % 3];
-    switch (object->type) {
+    char *buffer = bufs[idx = (idx + 1) % 3];
+    switch (object->type)
+    {
     case OBJECT_TYPE_I32:
     case OBJECT_TYPE_I64:
-    case OBJECT_TYPE_F64: {
-        char* numStr = sciToStr(object->value.number);
+    case OBJECT_TYPE_F64:
+    {
+        char *numStr = sciToStr(object->value.number);
         snprintf(buffer, MAX_OBJECT_DATA_LENGTH, "%s", numStr);
         free(numStr);
         break;
     }
-    case OBJECT_TYPE_BOOL: strncpy(buffer, object->value.boolean ? "true" : "false", MAX_OBJECT_DATA_LENGTH - 1);
+    case OBJECT_TYPE_BOOL:
+        strncpy(buffer, object->value.boolean ? "true" : "false", MAX_OBJECT_DATA_LENGTH - 1);
         break;
-    case OBJECT_TYPE_STR: snprintf(buffer, MAX_OBJECT_DATA_LENGTH, "\"%s\"", object->value.str);
+    case OBJECT_TYPE_STR:
+        snprintf(buffer, MAX_OBJECT_DATA_LENGTH, "\"%s\"", object->value.str);
         break;
-    case OBJECT_TYPE_SYMBOL: snprintf(buffer, MAX_OBJECT_DATA_LENGTH, "「%s」", object->value.symbol->name);
+    case OBJECT_TYPE_SYMBOL:
+        snprintf(buffer, MAX_OBJECT_DATA_LENGTH, "「%s」", object->value.symbol->name);
         break;
-    case OBJECT_TYPE_REGISTER: snprintf(buffer, MAX_OBJECT_DATA_LENGTH, "reg<%s>", objectType2str[object->value.symbol->type]);
+    case OBJECT_TYPE_REGISTER:
+        snprintf(buffer, MAX_OBJECT_DATA_LENGTH, "reg<%s>", objectType2str[object->value.symbol->type]);
         break;
-    case OBJECT_TYPE_UNDEFINED: strncpy(buffer, "undefined", MAX_OBJECT_DATA_LENGTH);
+    case OBJECT_TYPE_UNDEFINED:
+        strncpy(buffer, "undefined", MAX_OBJECT_DATA_LENGTH);
         break;
-    default: strncpy(buffer, "unknown", MAX_OBJECT_DATA_LENGTH);
+    default:
+        strncpy(buffer, "unknown", MAX_OBJECT_DATA_LENGTH);
         break;
     }
     return buffer;
 }
 
-void object_free(Object* obj) {
-    if (obj == NULL) return;
-    switch (obj->type) {
+void object_free(Object *obj)
+{
+    if (obj == NULL)
+        return;
+    switch (obj->type)
+    {
     case OBJECT_TYPE_STR:
         free(obj->value.str);
         obj->value.str = NULL;
@@ -170,28 +180,33 @@ void object_free(Object* obj) {
     }
 }
 
-ObjectType object_getValueType(const Object* obj) {
+ObjectType object_getValueType(const Object *obj)
+{
     return obj->type == OBJECT_TYPE_SYMBOL || obj->type == OBJECT_TYPE_REGISTER ? obj->value.symbol->type : obj->type;
 }
 
-SymbolData object_createRegisterSymbol(const ObjectType finalType) {
+SymbolData object_createRegisterSymbol(const ObjectType finalType)
+{
     const SymbolData resultReg = (SymbolData){
-        .type = finalType, .name = malloc(MAX_REGISTER_NAME_LENGTH), .index = ctx->registerCount
-    };
+        .type = finalType, .name = malloc(MAX_REGISTER_NAME_LENGTH), .index = ctx->registerCount};
     snprintf(resultReg.name, MAX_REGISTER_NAME_LENGTH, "%d", ctx->registerCount);
     ++ctx->registerCount;
 
     return resultReg;
 }
 
-Object object_nameLiteralOrLoadReg(const Object* src, char* buffer, const size_t bufferLen) {
-    const char* llvmTypeName = objectType2llvmType[object_getValueType(src)];
-    switch (src->type) {
+Object object_nameLiteralOrLoadReg(const Object *src, char *buffer, const size_t bufferLen)
+{
+    const char *llvmTypeName = objectType2llvmType[object_getValueType(src)];
+    switch (src->type)
+    {
     case OBJECT_TYPE_REGISTER:
         // TODO: (Week 2) 暫存器值不需 load，直接把暫存器名稱寫入 buffer 並回傳 *src
         //   暫存器的命名格式見 LLVM_IR_CHEATSHEET.md §作業命名規則
-        return (Object){OBJECT_TYPE_UNDEFINED, .value = {}};
-    case OBJECT_TYPE_SYMBOL: {
+        snprintf(buffer, bufferLen, "%%reg%s", src->value.symbol->name);
+        return *src;
+    case OBJECT_TYPE_SYMBOL:
+    {
         // TODO: (Week 4) 補全三個特殊 SYMBOL 情況，各自有不同的 buffer 格式與回傳方式
         //   1. capturedIndex >= 0：閉包上值，讀取方式與一般變數不同
         //   2. funcArg：函式參數，已在暫存器中，不需額外 load
@@ -207,8 +222,9 @@ Object object_nameLiteralOrLoadReg(const Object* src, char* buffer, const size_t
     }
     case OBJECT_TYPE_I32:
     case OBJECT_TYPE_I64:
-    case OBJECT_TYPE_F64: {
-        char* numStr = sciToStr(src->value.number);
+    case OBJECT_TYPE_F64:
+    {
+        char *numStr = sciToStr(src->value.number);
         snprintf(buffer, bufferLen, "%s", numStr);
         free(numStr);
         return *src;
@@ -216,7 +232,8 @@ Object object_nameLiteralOrLoadReg(const Object* src, char* buffer, const size_t
     case OBJECT_TYPE_BOOL:
         snprintf(buffer, bufferLen, "%d", src->value.boolean);
         return *src;
-    case OBJECT_TYPE_STR: {
+    case OBJECT_TYPE_STR:
+    {
         const size_t constStrLen = strlen(src->value.str);
         byteBufferWriteFormat(&constBuff, "@str.%d = private unnamed_addr constant [%llu x i8] c\"",
                               constStrCount, constStrLen + 1);
@@ -233,11 +250,13 @@ Object object_nameLiteralOrLoadReg(const Object* src, char* buffer, const size_t
     }
 }
 
-Object object_loadRegAndPromote(const Object* src, const ObjectType targetType,
-                                char* buffer, const size_t bufferLen) {
+Object object_loadRegAndPromote(const Object *src, const ObjectType targetType,
+                                char *buffer, const size_t bufferLen)
+{
     // Update auto-detect object type
     if (src->type == OBJECT_TYPE_SYMBOL &&
-        (src->value.symbol->type == OBJECT_TYPE_NUM || src->value.symbol->type == OBJECT_TYPE_AUTO)) {
+        (src->value.symbol->type == OBJECT_TYPE_NUM || src->value.symbol->type == OBJECT_TYPE_AUTO))
+    {
         src->value.symbol->type = targetType;
         // Symbol is now a direct pointer to the original — no originalPtr needed
     }
@@ -245,34 +264,46 @@ Object object_loadRegAndPromote(const Object* src, const ObjectType targetType,
     const ObjectType srcType = object_getValueType(src);
     Object regSrc = object_nameLiteralOrLoadReg(src, buffer, bufferLen);
 
-    if (srcType != targetType) {
+    if (srcType != targetType)
+    {
         const SymbolData resultReg = object_createRegisterSymbol(targetType);
-        const char* srcTypeLLVM = objectType2llvmType[srcType];
-        const char* targetTypeLLVM = objectType2llvmType[targetType];
+        const char *srcTypeLLVM = objectType2llvmType[srcType];
+        const char *targetTypeLLVM = objectType2llvmType[targetType];
 
-        const char* op = NULL;
-        switch (srcType) {
+        const char *op = NULL;
+        switch (srcType)
+        {
         case OBJECT_TYPE_I32:
-            if (targetType == OBJECT_TYPE_I64) op = "sext";
-            else if (targetType == OBJECT_TYPE_F64) op = "sitofp";
+            if (targetType == OBJECT_TYPE_I64)
+                op = "sext";
+            else if (targetType == OBJECT_TYPE_F64)
+                op = "sitofp";
             break;
         case OBJECT_TYPE_I64:
-            if (targetType == OBJECT_TYPE_I32) op = "trunc";
-            else if (targetType == OBJECT_TYPE_F64) op = "sitofp";
+            if (targetType == OBJECT_TYPE_I32)
+                op = "trunc";
+            else if (targetType == OBJECT_TYPE_F64)
+                op = "sitofp";
             break;
         case OBJECT_TYPE_F64:
-            if (targetType == OBJECT_TYPE_I32) op = "fptosi";
-            else if (targetType == OBJECT_TYPE_I64) op = "fptosi";
+            if (targetType == OBJECT_TYPE_I32)
+                op = "fptosi";
+            else if (targetType == OBJECT_TYPE_I64)
+                op = "fptosi";
             break;
-        default: break;
+        default:
+            break;
         }
 
-        if (src->type == OBJECT_TYPE_SYMBOL) object_free(&regSrc);
+        if (src->type == OBJECT_TYPE_SYMBOL)
+            object_free(&regSrc);
 
-        if (op) {
+        if (op)
+        {
             buffPrintln(&ctx->code, "%%reg%s = %s %s %s to %s",
                         resultReg.name, op, srcTypeLLVM, buffer, targetTypeLLVM);
-        } else
+        }
+        else
             return (Object){OBJECT_TYPE_UNDEFINED, .value = {}};
 
         snprintf(buffer, bufferLen, "%%reg%s", resultReg.name);
@@ -282,24 +313,28 @@ Object object_loadRegAndPromote(const Object* src, const ObjectType targetType,
     return regSrc;
 }
 
-bool object_packAsPtr(const ObjectType valType, const char* valName, char* buffer, const size_t bufferLen) {
+bool object_packAsPtr(const ObjectType valType, const char *valName, char *buffer, const size_t bufferLen)
+{
     // ptr types pass through unchanged
-    if (valType == OBJECT_TYPE_STR || valType == OBJECT_TYPE_ARRAY) {
+    if (valType == OBJECT_TYPE_STR || valType == OBJECT_TYPE_ARRAY)
+    {
         snprintf(buffer, bufferLen, "%s", valName);
         return false;
     }
 
-    const char* i64Name = valName;
-    const char* convertInstruction[] = {
+    const char *i64Name = valName;
+    const char *convertInstruction[] = {
         [OBJECT_TYPE_I32] = "sext i32",
         [OBJECT_TYPE_BOOL] = "zext i1",
         [OBJECT_TYPE_F64] = "bitcast double",
     };
     char extBuf[MAX_NAME_LENGTH];
-    if (valType != OBJECT_TYPE_I64) {
+    if (valType != OBJECT_TYPE_I64)
+    {
         // Convert to i64 for uniformity
-        const char* op = convertInstruction[valType];
-        if (!op) {
+        const char *op = convertInstruction[valType];
+        if (!op)
+        {
             yyerrorf("莫識其類『%s』，無由裝之\n", objectType2str[valType]);
             return true;
         }
@@ -318,39 +353,50 @@ bool object_packAsPtr(const ObjectType valType, const char* valName, char* buffe
     return false;
 }
 
-ObjectType object_getPromotedType(const ObjectType typeA, const ObjectType typeB) {
+ObjectType object_getPromotedType(const ObjectType typeA, const ObjectType typeB)
+{
     // Both unresolved NUM -> default to i32
-    if (typeA == OBJECT_TYPE_NUM && typeB == OBJECT_TYPE_NUM) return OBJECT_TYPE_I32;
+    if (typeA == OBJECT_TYPE_NUM && typeB == OBJECT_TYPE_NUM)
+        return OBJECT_TYPE_I32;
 
-    if (typeA == typeB) return typeA;
+    if (typeA == typeB)
+        return typeA;
 
-    if (typeA == OBJECT_TYPE_NUM) return typeB;
-    if (typeB == OBJECT_TYPE_NUM) return typeA;
+    if (typeA == OBJECT_TYPE_NUM)
+        return typeB;
+    if (typeB == OBJECT_TYPE_NUM)
+        return typeA;
 
-    if (typeA == OBJECT_TYPE_F64 || typeB == OBJECT_TYPE_F64) return OBJECT_TYPE_F64;
-    if (typeA == OBJECT_TYPE_I64 || typeB == OBJECT_TYPE_I64) return OBJECT_TYPE_I64;
+    if (typeA == OBJECT_TYPE_F64 || typeB == OBJECT_TYPE_F64)
+        return OBJECT_TYPE_F64;
+    if (typeA == OBJECT_TYPE_I64 || typeB == OBJECT_TYPE_I64)
+        return OBJECT_TYPE_I64;
 
     return OBJECT_TYPE_UNDEFINED;
 }
 
-
-Object object_createStrConst(const char* str) {
-    char* strCopy = strcpy(malloc(strlen(str) + 1), str);
+Object object_createStrConst(const char *str)
+{
+    char *strCopy = strcpy(malloc(strlen(str) + 1), str);
     return (Object){OBJECT_TYPE_STR, .value.str = strCopy};
 }
 
-Object object_createStr(char* str) {
+Object object_createStr(char *str)
+{
     return (Object){OBJECT_TYPE_STR, .value.str = str};
 }
 
-Object object_createArray() {
+Object object_createArray()
+{
     SymbolData reg = object_createRegisterSymbol(OBJECT_TYPE_ARRAY);
     buffPrintln(&ctx->code, "%%reg%s = call ptr @wy_rt_array_new(i64 8)", reg.name);
     return (Object){OBJECT_TYPE_REGISTER, .value.symbol = cloneStruct(SymbolData, &reg)};
 }
 
-Object object_createNumber(const ScientificNotation* number) {
-    if (number->type == ERROR) {
+Object object_createNumber(const ScientificNotation *number)
+{
+    if (number->type == ERROR)
+    {
         yyerrorf("數值莫能辨析\n");
         return (Object){OBJECT_TYPE_UNDEFINED, .value = {}};
     }
@@ -358,19 +404,23 @@ Object object_createNumber(const ScientificNotation* number) {
     return (Object){numberType2objectType[number->type], .value.number = cloneStruct(ScientificNotation, number)};
 }
 
-Object object_createBool(const bool value) {
+Object object_createBool(const bool value)
+{
     return (Object){OBJECT_TYPE_BOOL, .value.boolean = value};
 }
 
-Object object_getIndex(const Object* obj, const Object* index, const YYLTYPE* objLoc, const YYLTYPE* indexLoc) {
+Object object_getIndex(const Object *obj, const Object *index, const YYLTYPE *objLoc, const YYLTYPE *indexLoc)
+{
     const ObjectType objType = object_getValueType(obj);
 
-    if (objType != OBJECT_TYPE_ARRAY && objType != OBJECT_TYPE_STR) {
+    if (objType != OBJECT_TYPE_ARRAY && objType != OBJECT_TYPE_STR)
+    {
         yyerrorlf("「%s」非列、非書，無由索之\n", objLoc, objectType2str[objType]);
         return (Object){OBJECT_TYPE_UNDEFINED, .value = {}};
     }
     const ObjectType indexType = object_getValueType(index);
-    if (!ObjectType_isNumber(indexType)) {
+    if (!ObjectType_isNumber(indexType))
+    {
         yyerrorlf("「%s」非數，無由索其序\n", indexLoc, objectType2str[indexType]);
         return (Object){OBJECT_TYPE_UNDEFINED, .value = {}};
     }
@@ -385,11 +435,15 @@ Object object_getIndex(const Object* obj, const Object* index, const YYLTYPE* ob
     buffPrintln(&ctx->code, "%%reg%s = sub i64 %s, 1", zeroBasedReg.name, indexName);
 
     Object result;
-    if (objType == OBJECT_TYPE_ARRAY) {
-        if (obj->type != OBJECT_TYPE_SYMBOL || obj->value.symbol->elementType == OBJECT_TYPE_UNDEFINED) {
+    if (objType == OBJECT_TYPE_ARRAY)
+    {
+        if (obj->type != OBJECT_TYPE_SYMBOL || obj->value.symbol->elementType == OBJECT_TYPE_UNDEFINED)
+        {
             yyerrorlf("列之元屬未知，無由索之\n", objLoc);
             result = (Object){OBJECT_TYPE_UNDEFINED, .value = {}};
-        } else {
+        }
+        else
+        {
             const ObjectType elemType = obj->value.symbol->elementType;
             // ptr to internal list slot
             SymbolData slotReg = object_createRegisterSymbol(OBJECT_TYPE_STR);
@@ -403,7 +457,9 @@ Object object_getIndex(const Object* obj, const Object* index, const YYLTYPE* ob
             symbol_freeReg(&slotReg);
             result = (Object){OBJECT_TYPE_REGISTER, .value.symbol = cloneStruct(SymbolData, &resultReg)};
         }
-    } else {
+    }
+    else
+    {
         // ptr to heap-allocated utf8 char
         SymbolData resultReg = object_createRegisterSymbol(OBJECT_TYPE_STR);
         buffPrintln(&ctx->code, "%%reg%s = call ptr @wy_rt_nth_utf8_char(ptr %s, i64 %%reg%s)",
@@ -412,29 +468,36 @@ Object object_getIndex(const Object* obj, const Object* index, const YYLTYPE* ob
     }
 
     symbol_freeReg(&zeroBasedReg);
-    if (obj->type == OBJECT_TYPE_SYMBOL) object_free(&regObj);
-    if (index->type == OBJECT_TYPE_SYMBOL) object_free(&regIndex);
+    if (obj->type == OBJECT_TYPE_SYMBOL)
+        object_free(&regObj);
+    if (index->type == OBJECT_TYPE_SYMBOL)
+        object_free(&regIndex);
     if (result.type != OBJECT_TYPE_UNDEFINED)
         compilerLog("index %s[%s] -> %s\n", object_print(obj), object_print(index), object_print(&result));
     return result;
 }
 
-SymbolData* symbol_clone(SymbolData* src) {
-    SymbolData* new = cloneStruct(SymbolData, src);
+SymbolData *symbol_clone(SymbolData *src)
+{
+    SymbolData *new = cloneStruct(SymbolData, src);
 
     new->name = strdup(src->name);
     return new;
 }
 
-void symbol_freeReg(SymbolData* src) {
+void symbol_freeReg(SymbolData *src)
+{
     free(src->name);
 }
 
-void symbol_freeSelf(SymbolData* src) {
-    if (src->funcInfo) {
+void symbol_freeSelf(SymbolData *src)
+{
+    if (src->funcInfo)
+    {
         // params contains owned symbol clones
-        linkedList_foreach(&src->funcInfo->params, node) {
-            free(((SymbolData*)node->value)->name);
+        linkedList_foreach(&src->funcInfo->params, node)
+        {
+            free(((SymbolData *)node->value)->name);
         }
         linkedList_free(&src->funcInfo->params);
         // capturedVars contains borrowed pointers to capturedSymbolMap clones; only free the nodes

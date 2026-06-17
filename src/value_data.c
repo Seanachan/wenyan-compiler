@@ -9,7 +9,8 @@
 #include "compiler_util.h"
 
 // linkedList_init / linkedList_addp / linkedList_deleteNode / linkedList_freeA / cloneStruct 用法：見 README.md §工具函式速查
-bool object_ValueDataListCreate(ObjectType valueType, const ScientificNotation* count, ValueData* valueData) {
+bool object_ValueDataListCreate(ObjectType valueType, const ScientificNotation *count, ValueData *valueData)
+{
     linkedList_init(&valueData->valueList);
     valueData->valueType = valueType;
     valueData->count = (count != NULL) ? sciToInt32(count) : 1;
@@ -17,8 +18,9 @@ bool object_ValueDataListCreate(ObjectType valueType, const ScientificNotation* 
     return false;
 }
 
-bool object_ValueDataListAdd(ValueData* valueData, const Object* obj, const YYLTYPE* tokenLoc) {
-    Object* clone = cloneStruct(Object, obj);
+bool object_ValueDataListAdd(ValueData *valueData, const Object *obj, const YYLTYPE *tokenLoc)
+{
+    Object *clone = cloneStruct(Object, obj);
     // TODO: 型別相容性檢查（objValueType 與 valueData->valueType 比對）
     //       AUTO 型別應在此時確定；超過 count 上限應報錯
     if (obj->type == OBJECT_TYPE_STR && obj->value.str)
@@ -27,22 +29,46 @@ bool object_ValueDataListAdd(ValueData* valueData, const Object* obj, const YYLT
     return false;
 }
 
-bool object_ValueDataListAddDefaults(ValueData* valueData, const YYLTYPE* tokenLoc) {
+bool object_ValueDataListAddDefaults(ValueData *valueData, const YYLTYPE *tokenLoc)
+{
     // TODO: 根據 valueData->valueType，為剩餘空位（count - 已有元素數）補上各型別的零值
     //       使用對應的 object_create* 建值，再呼叫 object_ValueDataListAdd 加入
+    for (int i = valueData->valueList.length; i < valueData->count; i++)
+    {
+        Object zero;
+        switch (valueData->valueType)
+        {
+        case OBJECT_TYPE_NUM:
+            ScientificNotation zeroSci = {.type = I32, .fraction = 0, .fractionLen = 1, .exp = 0};
+            zero = object_createNumber(&zeroSci);
+            break;
+        case OBJECT_TYPE_BOOL:
+            zero = object_createBool(false);
+            break;
+        case OBJECT_TYPE_STR:
+            zero = object_createStr(strdup(""));
+            break;
+        default:
+            yyerrorlf("...", tokenLoc);
+            return true;
+        }
+        object_ValueDataListAdd(valueData, &zero, tokenLoc);
+    }
     return false;
 }
 
-Object* object_ValueDataListPop(ValueData* valueData) {
+Object *object_ValueDataListPop(ValueData *valueData)
+{
     if (valueData->valueList.length == 0)
         return NULL;
-    LinkedListNode* node = valueData->valueList.head->next;
-    Object* obj = node->value;
+    LinkedListNode *node = valueData->valueList.head->next;
+    Object *obj = node->value;
     linkedList_deleteNode(&valueData->valueList, node);
     return obj;
 }
 
-bool object_ValueDataListFree(ValueData* valueData) {
+bool object_ValueDataListFree(ValueData *valueData)
+{
     linkedList_freeA(&valueData->valueList, free);
     return false;
 }

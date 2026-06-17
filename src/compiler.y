@@ -52,13 +52,15 @@
 %token <b_var> BOOL_LIT
 %token <var_type> VAR_TYPE VAR_TYPE_FUNC
 %token <s_var> STR_LIT IDENT
+%token <exp_left> EXP_PREPOSITION
 
 /* %left 範例 — ValueStmt 實作時視衝突補充 */
 %left INDEX
 
 /* Nonterminal with return — 實作子規則時依需要自行補充 */
 %type <val_data> CreateValueDataListStmt
-%type <obj_val> ValueLiteralStmt VariableStmt LitOrVarStmt
+%type <obj_val> ValueLiteralStmt VariableStmt LitOrVarStmt ValueStmt
+%type <obj_val> ExpressionStmt
 
 /* For Return — 用於已提供的 ReturnStmt，詳見 YACC_CHEATSHEET.md §優先序宣告 */
 %nonassoc LOWER_THAN_EXPR
@@ -128,12 +130,28 @@ ConditionStmt
  *       呼叫結果後可接命名、return、print 或省略
  */
 OperationStmt
-    : CreateValueDataListStmt LitOrVarStmt {object_ValueDataListAdd(&$<val_data>1, &$<obj_val>2, &@2); $<val_data>$ = $<val_data>1;} VariableDefineStmt 
+    : CreateValueDataListStmt ValueLiteralOrLastStmt VariableDefineStmt
       /* $1 = val_data；mid-rule action 將 $2 加入容器；VariableDefineStmt 透過 $<val_data>0 取容器 */
-    | CreateValueDataListStmt LitOrVarStmt {object_ValueDataListAdd(&$<val_data>1, &$<obj_val>2, &@2);} PRINT {
+    | CreateValueDataListStmt ValueLiteralOrLastStmt PRINT{
         /* 印出語句：呼叫 code_stdoutPrint */
         code_stdoutPrint(&$<val_data>1, true);
     }
+    | CreateValueDataListStmt ValueLiteralStmt {object_ValueDataListAdd(&$<val_data>1, &$<obj_val>2, &@2); $<val_data>$ = $<val_data>1;} VariableDefineStmt  // with value
+    | CreateValueDataListStmt ValueLiteralStmt {object_ValueDataListAdd(&$<val_data>1, &$<obj_val>2, &@2);}  PRINT{
+        code_stdoutPrint(&$<val_data>1, true);
+    }
+    | CreateValueDataListStmt { object_ValueDataListAddDefaults(&$<val_data>1, &@1); $<val_data>$ = $<val_data>1;} VariableDefineStmt // no value
+    | PAST VariableStmt TOPIC SET ValueStmt IS_THUS{
+        code_assign(&$<obj_val>2, &$<obj_val>5);
+    }
+    | ExpressionStmt {
+        ScientificNotation one = {.type=I32,.fraction=1,.fractionLen=1,.exp=0};
+        object_ValueDataListCreate(object_getValueType(&$<obj_val>1), &one, &$<val_data>$);
+        object_ValueDataListAdd(&$<val_data>$, &$<obj_val>1, &@1);
+    } VariableDefineStmt
+    | ExpressionStmt
+
+    
     ;
 
 CreateValueDataListStmt
@@ -153,7 +171,7 @@ CreateValueDataListStmt
 曰「乙」	SAID IDENT	後續名稱（多值宣告時重複） */
 VariableDefineStmt
     : NAME_IT IDENT {code_createVariable(&$<val_data>0, $<s_var>2);}
-    | SAID IDENT {code_createVariable(&$<val_data>0, $<s_var>2);}
+    | VariableDefineStmt SAID IDENT {code_createVariable(&$<val_data>0, $<s_var>3);}
 ;
 
 /* Expressions */
@@ -166,15 +184,30 @@ ExpressionChainStmt
 ;
 
 ExpressionStmt
-    :
+    : EXP_MATH_OP ValueStmt EXP_PREPOSITION ValueStmt {
+        $$ = code_expression($<exp_op>1, $<exp_left>3, &$<obj_val>2, &$<obj_val>4, &@2, &@4);
+        ctx->last_result = $$;
+    }
+    | EXP_MATH_OP ValueStmt EXP_PREPOSITION ValueStmt EXP_MATH_MOD_OP {
+    // Object code_expressionMod(ExpOp dop, ExpOp eop, bool op_left, Object *a, Object *b, YYLTYPE *dopLoc, YYLTYPE *eopLoc)
+        $$ = code_expressionMod($<exp_op>1, $<exp_op>5, &$<exp_left>3, &$<obj_val>2, &$<obj_val>4, &@2, &@4);
+        ctx->last_result = $$;
+    }
 ;
 
 ExpressionNextStmt
     :
 ;
 
+/* List of defines 曰一。曰二。*/
 ValueLiteralOrLastStmt
-    :
+    : LitOrVarStmt {
+        object_ValueDataListAdd(&$<val_data>0, &$<obj_val>1, &@1); $<val_data>$ = $<val_data>0;
+    }
+    | ValueLiteralOrLastStmt LitOrVarStmt{
+        // ValueData* valueData(container, dest), Object* obj(the value to be aded), tokenLoc(source of value)
+        object_ValueDataListAdd(&$<val_data>0, &$<obj_val>2, &@2); $<val_data>$ = $<val_data>0;
+    }
 ;
 
 /* Value */
@@ -183,13 +216,17 @@ ValueLiteralOrLastStmt
  * 注意：ITS 取 ctx->last_result；陣列索引與長度為 ValueStmt 的延伸形式
  */
 ValueStmt
-    :
+    : ValueLiteralStmt {$$ = $1;}
+    | VariableStmt {$$ = $1;}
+    | ITS {$$ = ctx->last_result;}
 ;
 
 /* semantic action: $$ = $2（pass-through） */
+/* 曰 「Var_Name」| 曰{num|bool|str}  */
 LitOrVarStmt
     : SAID ValueLiteralStmt {$$ = $2;}
     | SAID VariableStmt {$$ = $2;}
+    | SAID ExpressionStmt {$$ = $2;}
 ;
 
 /* 不含 SAID；留在上層規則 */
